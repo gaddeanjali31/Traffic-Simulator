@@ -1,4 +1,6 @@
+import CityMap from "./components/CityMap";
 import Navbar from "./components/Navbar";
+
 
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";

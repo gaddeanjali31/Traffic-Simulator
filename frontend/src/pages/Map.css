@@ -1,149 +1,246 @@
-.map-page{
-    padding:30px;
-    background:#f4f7fb;
-    min-height:100vh;
+* {
+    box-sizing: border-box;
 }
 
-.subtitle{
-    color:#666;
-    margin-bottom:20px;
+.map-page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 20px;
+    overflow-x: hidden;
 }
 
-.input-box,
-select,
-input[type="number"]{
-    padding:12px;
-    margin:10px;
-    width:220px;
-    border:1px solid #ccc;
-    border-radius:8px;
-    font-size:15px;
+/* Headings */
+
+.map-page h1,
+.map-page h2,
+.map-page h3 {
+    max-width: 100%;
+    overflow-wrap: break-word;
 }
 
-.add-btn{
-    background:#2563eb;
-    color:white;
-    border:none;
-    padding:12px 20px;
-    border-radius:8px;
-    cursor:pointer;
-    font-weight:bold;
+/* Dashboard */
+
+.dashboard {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin: 20px 0;
 }
 
-.add-btn:hover{
-    background:#1d4ed8;
+.dashboard-card,
+.card {
+    flex: 1 1 180px;
+    min-width: 0;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
 }
 
-.junction-list{
-    display:flex;
-    flex-wrap:wrap;
-    gap:20px;
-    margin-top:20px;
+/* Subtitle */
+
+.subtitle {
+    color: #666;
+    margin-bottom: 20px;
 }
 
-.junction-card{
-    background:white;
-    width:280px;
-    padding:20px;
-    border-radius:12px;
-    box-shadow:0 4px 10px rgba(0,0,0,.1);
+/* Inputs */
+
+.map-page input,
+.map-page select {
+    width: 220px;
+    max-width: 100%;
+    padding: 12px;
+    margin: 10px 10px 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 15px;
 }
 
-.signal-btn{
-    background:#f59e0b;
-    color:white;
-    border:none;
-    padding:10px 16px;
-    border-radius:8px;
-    cursor:pointer;
-    margin-right:10px;
+/* Buttons */
+
+.add-btn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
 }
 
-.delete-btn{
-    background:#ef4444;
-    color:white;
-    border:none;
-    padding:10px 16px;
-    border-radius:8px;
-    cursor:pointer;
+.route-btn {
+    background: #198754;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-left: 0;
 }
 
-hr{
-    margin:35px 0;
-}
-.traffic-btn{
-    background:#10b981;
-    color:white;
-    border:none;
-    padding:10px 16px;
-    border-radius:8px;
-    cursor:pointer;
-    margin-top:10px;
-    margin-right:10px;
+/* Route result */
+
+.route-card {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 20px 0;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    overflow: hidden;
 }
 
-.traffic-btn:hover{
-    background:#059669;
+.route-card p {
+    width: 100%;
+    max-width: 100%;
+    margin: 10px 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
-.emergency-buttons{
-    display:flex;
-    gap:8px;
-    margin-top:10px;
-    flex-wrap:wrap;
+
+/* Junction list */
+
+.junction-list {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.junction-card {
+    width: 280px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    overflow-wrap: break-word;
+}
+
+/* Emergency buttons */
+
+.emergency-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
 }
 
 .ambulance-btn,
 .fire-btn,
-.police-btn{
-    border:none;
-    color:white;
-    padding:8px 12px;
-    border-radius:8px;
-    cursor:pointer;
-    font-size:13px;
+.police-btn {
+    border: none;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
 }
 
-.ambulance-btn{
-    background:#dc3545;
+.ambulance-btn {
+    background: #dc3545;
 }
 
-.fire-btn{
-    background:#fd7e14;
+.fire-btn {
+    background: #fd7e14;
 }
 
-.police-btn{
-    background:#0d6efd;
+.police-btn {
+    background: #0d6efd;
 }
 
-.ambulance-btn:hover{
-    background:#bb2d3b;
+/* Traffic */
+
+.traffic-btn {
+    background: #10b981;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 10px;
 }
 
-.fire-btn:hover{
-    background:#e56b00;
+/* Signal */
+
+.signal-btn {
+    background: #f59e0b;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
 }
 
-.police-btn:hover{
-    background:#0b5ed7;
-}
-.route-btn{
-    background:#198754;
-    color:white;
-    border:none;
-    padding:10px 20px;
-    border-radius:8px;
-    cursor:pointer;
-    margin-left:10px;
+/* Delete */
+
+.delete-btn,
+.clear-btn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
 }
 
-.route-btn:hover{
-    background:#157347;
+/* Lines */
+
+hr {
+    width: 100%;
+    max-width: 100%;
+    margin: 35px 0;
+    border: none;
+    border-top: 1px solid #ddd;
 }
 
-.route-card{
-    margin-top:20px;
-    background:white;
-    padding:15px;
-    border-radius:10px;
-    box-shadow:0 2px 8px rgba(0,0,0,.15);
+/* Small screens */
+
+@media (max-width: 700px) {
+
+    .map-page {
+        padding: 12px;
+    }
+
+    .map-page input,
+    .map-page select {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        margin: 8px 0;
+    }
+
+    .route-btn {
+        display: block;
+        width: 100%;
+        margin: 8px 0;
+    }
+
+    .route-card {
+        width: 100%;
+        padding: 15px;
+    }
+
+    .junction-card {
+        width: 100%;
+    }
+
+    .dashboard {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dashboard-card,
+    .card {
+        width: 100%;
+        flex: none;
+    }
 }
