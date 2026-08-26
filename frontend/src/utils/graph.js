@@ -2,49 +2,40 @@ export function buildGraph(junctions, roads) {
 
     const graph = {};
 
-    // Create an empty list for every junction
+    /* Create nodes */
+
     junctions.forEach((junction) => {
 
         graph[junction.name] = [];
 
     });
 
-    // Add roads to graph
+    /* Create edges */
+
     roads.forEach((road) => {
 
-        const distance = Number(road.distance);
+        /* Ignore accident roads */
 
-        // Check for invalid distance
-        if (isNaN(distance) || distance <= 0) {
+        if (road.accident) {
             return;
         }
 
-        // From -> To
         if (!graph[road.from]) {
             graph[road.from] = [];
         }
 
-        graph[road.from].push({
-
-            node: road.to,
-
-            // Dijkstra uses actual distance
-            weight: distance
-
-        });
-
-        // To -> From
         if (!graph[road.to]) {
             graph[road.to] = [];
         }
 
+        graph[road.from].push({
+            node: road.to,
+            distance: Number(road.distance) || 0
+        });
+
         graph[road.to].push({
-
             node: road.from,
-
-            // Dijkstra uses actual distance
-            weight: distance
-
+            distance: Number(road.distance) || 0
         });
 
     });

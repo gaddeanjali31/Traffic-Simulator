@@ -1,289 +1,1801 @@
 import CityMap from "../components/CityMap";
-import { useState, useEffect } from "react";
+
+import {
+    useState,
+    useEffect,
+    useRef
+} from "react";
+
 import "./Map.css";
-import {dijkstra} from "../utils/dijkstra";
-import {buildGraph} from "../utils/graph";
+
+import { dijkstra } from "../utils/dijkstra";
+
+import { buildGraph } from "../utils/graph";
+
 import { updateSignals } from "../utils/aiSignal";
+
 import { predictTraffic } from "../utils/predictTraffic";
+
 import { recommendRoute } from "../utils/recommendRoute";
 
 
 function Map() {
-    const [route,setRoute]=useState([]);
-    const [carPosition, setCarPosition] = useState(null);
-    const [emergencyVehicle, setEmergencyVehicle] = useState(null);
-    // Map Click Location
-    const [clickedLocation, setClickedLocation] = useState(null);
 
-    // Marker Selection
-    const [selectedFrom, setSelectedFrom] = useState(null);
-    const [selectedTo, setSelectedTo] = useState(null);
 
-    // Junction
-    const [junctionName, setJunctionName] = useState("");
-    const [junctions, setJunctions] = useState([]);
+    /* =====================================================
+       ROUTE
+    ===================================================== */
 
-    // Roads
-    const [from, setFrom] = useState("");
-    const [to, setTo] = useState("");
-    const [distance, setDistance] = useState("");
-    const [roads, setRoads] = useState([]);
+    const [route, setRoute] =
+        useState([]);
 
-    // Route Finder
-    const [start, setStart] = useState("");
-    const [destination, setDestination] = useState("");
-    const [routeResult, setRouteResult] = useState(null);
-    const [recommendation, setRecommendation] = useState(null);
 
-    // Load Junctions
+    /* =====================================================
+       CAR
+    ===================================================== */
+
+    const [carPosition, setCarPosition] =
+        useState(null);
+
+    const [carRoadPath, setCarRoadPath] =
+        useState([]);
+
+
+    /*
+     * Stores current animation frame.
+     */
+
+    const carAnimationRef =
+        useRef(null);
+
+
+    /*
+     * Every new animation receives
+     * a new ID.
+     *
+     * This prevents an old animation
+     * from moving the car.
+     */
+
+    const carAnimationIdRef =
+        useRef(0);
+
+
+    /* =====================================================
+       EMERGENCY
+    ===================================================== */
+
+    const [emergencyVehicle, setEmergencyVehicle] =
+        useState(null);
+
+
+    /* =====================================================
+       MAP CLICK
+    ===================================================== */
+
+    const [clickedLocation, setClickedLocation] =
+        useState(null);
+
+
+    /* =====================================================
+       MARKER SELECTION
+    ===================================================== */
+
+    const [selectedFrom, setSelectedFrom] =
+        useState(null);
+
+    const [selectedTo, setSelectedTo] =
+        useState(null);
+
+
+    /* =====================================================
+       JUNCTION
+    ===================================================== */
+
+    const [junctionName, setJunctionName] =
+        useState("");
+
+    const [junctions, setJunctions] =
+        useState([]);
+
+
+    /* =====================================================
+       ROADS
+    ===================================================== */
+
+    const [from, setFrom] =
+        useState("");
+
+    const [to, setTo] =
+        useState("");
+
+    const [distance, setDistance] =
+        useState("");
+
+    const [roads, setRoads] =
+        useState([]);
+
+
+    /* =====================================================
+       ROUTE FINDER
+    ===================================================== */
+
+    const [start, setStart] =
+        useState("");
+
+    const [destination, setDestination] =
+        useState("");
+
+    const [routeResult, setRouteResult] =
+        useState(null);
+
+    const [weather, setWeather] =
+        useState("Clear");
+
+
+    /* =====================================================
+       LOAD JUNCTIONS
+    ===================================================== */
+
     useEffect(() => {
 
         const savedJunctions =
-            localStorage.getItem("junctions");
+            localStorage.getItem(
+                "junctions"
+            );
+
 
         if (savedJunctions) {
-            setJunctions(
-                JSON.parse(savedJunctions)
-            );
+
+            try {
+
+                setJunctions(
+                    JSON.parse(
+                        savedJunctions
+                    )
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Junction loading error:",
+                    error
+                );
+
+            }
+
         }
 
     }, []);
 
-    // Save Junctions
+
+    /* =====================================================
+       SAVE JUNCTIONS
+    ===================================================== */
+
     useEffect(() => {
 
         localStorage.setItem(
             "junctions",
-            JSON.stringify(junctions)
+            JSON.stringify(
+                junctions
+            )
         );
 
     }, [junctions]);
 
-    // Load Roads
+
+    /* =====================================================
+       LOAD ROADS
+    ===================================================== */
+
     useEffect(() => {
 
         const savedRoads =
-            localStorage.getItem("roads");
+            localStorage.getItem(
+                "roads"
+            );
+
 
         if (savedRoads) {
-            setRoads(
-                JSON.parse(savedRoads)
-            );
+
+            try {
+
+                setRoads(
+                    JSON.parse(
+                        savedRoads
+                    )
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Road loading error:",
+                    error
+                );
+
+            }
+
         }
 
     }, []);
 
-    // Save Roads
-useEffect(() => {
 
-    localStorage.setItem(
-        "roads",
-        JSON.stringify(roads)
-    );
+    /* =====================================================
+       SAVE ROADS
+    ===================================================== */
 
-}, [roads]);
+    useEffect(() => {
 
+        localStorage.setItem(
+            "roads",
+            JSON.stringify(
+                roads
+            )
+        );
 
-// Automatic Traffic Simulation
-useEffect(() => {
-
-    const interval = setInterval(() => {
-
-        setJunctions((prevJunctions) => {
-
-            const updated = prevJunctions.map((junction) => {
-
-                const randomVehicles =
-                    Math.floor(Math.random() * 100);
-
-                let traffic = "🟢 Low";
-
-                if (randomVehicles >= 70)
-                    traffic = "🔴 High";
-                else if (randomVehicles >= 40)
-                    traffic = "🟡 Medium";
-
-                let prediction = "🟢 Low";
-
-if (randomVehicles >= 70)
-    prediction = "🔴 High";
-else if (randomVehicles >= 40)
-    prediction = "🟡 Medium";
-
-return {
-    ...junction,
-    vehicles: randomVehicles,
-    traffic,
-    prediction
-};
-            });
-
-            const predicted = predictTraffic(updated);
-
-return updateSignals(predicted);
-
-        });
-
-    }, 5000);
-
-    return () => clearInterval(interval);
-
-}, []);
+    }, [roads]);
 
 
-const totalVehicles = junctions.reduce(
-    (sum, j) => sum + j.vehicles,
-    0
-);
+    /* =====================================================
+       AUTOMATIC TRAFFIC SIMULATION
+       
+       This can update junctions every 5 seconds.
+       
+       IMPORTANT:
+       It will NOT restart the car.
+    ===================================================== */
 
-const highTraffic = junctions.filter(
-    j => j.traffic === "🔴 High"
-).length;
+    useEffect(() => {
 
-const activeSignals = junctions.filter(
-    j => j.signal === "🟢 Green"
-).length;
+        const interval =
+            setInterval(() => {
 
-const emergencies = junctions.filter(
-    j => j.emergency !== "None"
-).length;
-const predictedHigh = junctions.filter(
-    j => j.prediction === "🔴 High"
-).length;
+                setJunctions(
+                    (prevJunctions) => {
+
+                        const updated =
+                            prevJunctions.map(
+                                (junction) => {
+
+                                    const randomVehicles =
+                                        Math.floor(
+                                            Math.random() *
+                                            100
+                                        );
 
 
-    function addJunction() {
-        if (!clickedLocation) {
-    alert("Please click on the map first.");
-    return;
-}
+                                    let traffic =
+                                        "🟢 Low";
 
-        if (junctionName.trim() === "") {
-            alert("Please enter a junction name.");
-            return;
+
+                                    if (
+                                        randomVehicles >=
+                                        70
+                                    ) {
+
+                                        traffic =
+                                            "🔴 High";
+
+                                    }
+
+                                    else if (
+                                        randomVehicles >=
+                                        40
+                                    ) {
+
+                                        traffic =
+                                            "🟡 Medium";
+
+                                    }
+
+
+                                    let prediction =
+                                        "🟢 Low";
+
+
+                                    if (
+                                        randomVehicles >=
+                                        70
+                                    ) {
+
+                                        prediction =
+                                            "🔴 High";
+
+                                    }
+
+                                    else if (
+                                        randomVehicles >=
+                                        40
+                                    ) {
+
+                                        prediction =
+                                            "🟡 Medium";
+
+                                    }
+
+
+                                    return {
+
+                                        ...junction,
+
+                                        vehicles:
+                                            randomVehicles,
+
+                                        traffic:
+                                            traffic,
+
+                                        prediction:
+                                            prediction
+
+                                    };
+
+                                }
+                            );
+
+
+                        const predicted =
+                            predictTraffic(
+                                updated
+                            );
+
+
+                        return updateSignals(
+                            predicted
+                        );
+
+                    }
+                );
+
+            }, 5000);
+
+
+        return () => {
+
+            clearInterval(
+                interval
+            );
+
+        };
+
+    }, []);
+
+
+    /* =====================================================
+       STOP CAR ANIMATION
+    ===================================================== */
+
+    function stopCarAnimation() {
+
+        if (
+            carAnimationRef.current
+        ) {
+
+            cancelAnimationFrame(
+                carAnimationRef.current
+            );
+
+            carAnimationRef.current =
+                null;
+
         }
 
-       const newJunction = {
-    id: Date.now(),
-    name: junctionName,
-    latitude: clickedLocation.lat,
-longitude: clickedLocation.lng,
 
-    
-    status: "Active",
-    signal: "🔴 Red",
-    vehicles: 0,
-    traffic: "🟢 Low",
-    emergency: "None"
-};
+        /*
+         * Invalidate old animation.
+         */
 
-        setJunctions([...junctions, newJunction]);
+        carAnimationIdRef.current++;
+
+    }
+
+
+    /* =====================================================
+       DISTANCE BETWEEN TWO GPS POINTS
+       
+       Used to create smooth movement.
+    ===================================================== */
+
+    function distanceBetweenPoints(
+        a,
+        b
+    ) {
+
+        const lat1 =
+            Number(a[0]);
+
+        const lon1 =
+            Number(a[1]);
+
+        const lat2 =
+            Number(b[0]);
+
+        const lon2 =
+            Number(b[1]);
+
+
+        const R =
+            6371;
+
+
+        const dLat =
+            (
+                lat2 - lat1
+            ) *
+            Math.PI /
+            180;
+
+
+        const dLon =
+            (
+                lon2 - lon1
+            ) *
+            Math.PI /
+            180;
+
+
+        const x =
+            Math.sin(
+                dLat / 2
+            ) *
+            Math.sin(
+                dLat / 2
+            ) +
+            Math.cos(
+                lat1 *
+                Math.PI /
+                180
+            ) *
+            Math.cos(
+                lat2 *
+                Math.PI /
+                180
+            ) *
+            Math.sin(
+                dLon / 2
+            ) *
+            Math.sin(
+                dLon / 2
+            );
+
+
+        const c =
+            2 *
+            Math.atan2(
+                Math.sqrt(x),
+                Math.sqrt(
+                    1 - x
+                )
+            );
+
+
+        return R * c;
+
+    }
+
+
+    /* =====================================================
+       START CAR ON REAL OSRM ROAD
+       
+       IMPORTANT:
+       This animates over the COMPLETE path.
+       
+       It does NOT restart at every road point.
+    ===================================================== */
+
+    function startRealRoadCar(
+        path
+    ) {
+
+        if (
+            !path ||
+            path.length < 2
+        ) {
+
+            return;
+
+        }
+
+
+        /*
+         * Stop old animation.
+         */
+
+        stopCarAnimation();
+
+
+        const animationId =
+            carAnimationIdRef.current;
+
+
+        /*
+         * Clean coordinates.
+         */
+
+        const cleanPath =
+            path
+                .filter(
+                    point =>
+                        Array.isArray(
+                            point
+                        ) &&
+                        point.length >=
+                            2 &&
+                        Number.isFinite(
+                            Number(
+                                point[0]
+                            )
+                        ) &&
+                        Number.isFinite(
+                            Number(
+                                point[1]
+                            )
+                        )
+                )
+                .map(
+                    point => [
+                        Number(
+                            point[0]
+                        ),
+                        Number(
+                            point[1]
+                        )
+                    ]
+                );
+
+
+        if (
+            cleanPath.length < 2
+        ) {
+
+            return;
+
+        }
+
+
+        console.log(
+            "🚗 Car path:",
+            cleanPath
+        );
+
+
+        /*
+         * Calculate distance of
+         * every path segment.
+         */
+
+        const cumulativeDistances =
+            [0];
+
+
+        let totalDistance =
+            0;
+
+
+        for (
+            let i = 1;
+            i < cleanPath.length;
+            i++
+        ) {
+
+            const segmentDistance =
+                distanceBetweenPoints(
+                    cleanPath[i - 1],
+                    cleanPath[i]
+                );
+
+
+            totalDistance +=
+                segmentDistance;
+
+
+            cumulativeDistances.push(
+                totalDistance
+            );
+
+        }
+
+
+        if (
+            totalDistance <= 0
+        ) {
+
+            setCarPosition(
+                cleanPath[0]
+            );
+
+            return;
+
+        }
+
+
+        /*
+         * Total animation duration.
+         *
+         * 30 seconds for complete route.
+         *
+         * You can change this:
+         *
+         * 20000 = 20 seconds
+         * 30000 = 30 seconds
+         * 45000 = 45 seconds
+         */
+
+        const animationDuration =
+            30000;
+
+
+        const startTime =
+            performance.now();
+
+
+        /*
+         * Start at A.
+         */
+
+        setCarPosition(
+            cleanPath[0]
+        );
+
+
+        function animate(
+            currentTime
+        ) {
+
+            /*
+             * Check whether this animation
+             * is still active.
+             */
+
+            if (
+                animationId !==
+                carAnimationIdRef.current
+            ) {
+
+                return;
+
+            }
+
+
+            const elapsed =
+                currentTime -
+                startTime;
+
+
+            /*
+             * Progress from 0 to 1.
+             */
+
+            let progress =
+                elapsed /
+                animationDuration;
+
+
+            if (
+                progress > 1
+            ) {
+
+                progress = 1;
+
+            }
+
+
+            /*
+             * Find exact distance
+             * along the route.
+             */
+
+            const currentDistance =
+                totalDistance *
+                progress;
+
+
+            /*
+             * Find which OSRM segment
+             * the car is currently on.
+             */
+
+            let segmentIndex = 0;
+
+
+            while (
+                segmentIndex <
+                    cumulativeDistances.length -
+                        1 &&
+                cumulativeDistances[
+                    segmentIndex + 1
+                ] <
+                    currentDistance
+            ) {
+
+                segmentIndex++;
+
+            }
+
+
+            /*
+             * Destination reached.
+             */
+
+            if (
+                progress >= 1
+            ) {
+
+                setCarPosition(
+                    cleanPath[
+                        cleanPath.length -
+                            1
+                    ]
+                );
+
+
+                carAnimationRef.current =
+                    null;
+
+
+                console.log(
+                    "🚗 Vehicle reached destination."
+                );
+
+
+                return;
+
+            }
+
+
+            const segmentStart =
+                cleanPath[
+                    segmentIndex
+                ];
+
+
+            const segmentEnd =
+                cleanPath[
+                    segmentIndex + 1
+                ];
+
+
+            const segmentStartDistance =
+                cumulativeDistances[
+                    segmentIndex
+                ];
+
+
+            const segmentEndDistance =
+                cumulativeDistances[
+                    segmentIndex + 1
+                ];
+
+
+            const segmentLength =
+                segmentEndDistance -
+                segmentStartDistance;
+
+
+            let segmentProgress =
+                0;
+
+
+            if (
+                segmentLength > 0
+            ) {
+
+                segmentProgress =
+                    (
+                        currentDistance -
+                        segmentStartDistance
+                    ) /
+                    segmentLength;
+
+            }
+
+
+            /*
+             * Interpolate GPS position.
+             */
+
+            const lat =
+                segmentStart[0] +
+                (
+                    segmentEnd[0] -
+                    segmentStart[0]
+                ) *
+                segmentProgress;
+
+
+            const lng =
+                segmentStart[1] +
+                (
+                    segmentEnd[1] -
+                    segmentStart[1]
+                ) *
+                segmentProgress;
+
+
+            /*
+             * Move car.
+             */
+
+            setCarPosition([
+                lat,
+                lng
+            ]);
+
+
+            /*
+             * Continue.
+             */
+
+            carAnimationRef.current =
+                requestAnimationFrame(
+                    animate
+                );
+
+        }
+
+
+        carAnimationRef.current =
+            requestAnimationFrame(
+                animate
+            );
+
+    }
+
+
+    /* =====================================================
+       START CAR WHEN CITYMAP SENDS REAL ROAD PATH
+       
+       This effect runs ONLY when carRoadPath changes.
+       
+       Traffic changes won't restart it.
+    ===================================================== */
+
+    useEffect(() => {
+
+        if (
+            carRoadPath &&
+            carRoadPath.length > 1
+        ) {
+
+            console.log(
+                "🚗 Starting car on shortest path"
+            );
+
+
+            startRealRoadCar(
+                carRoadPath
+            );
+
+        }
+
+
+        return () => {
+
+            stopCarAnimation();
+
+        };
+
+    }, [carRoadPath]);
+
+
+    /* =====================================================
+       CLEAN CAR WHEN COMPONENT UNMOUNTS
+    ===================================================== */
+
+    useEffect(() => {
+
+        return () => {
+
+            stopCarAnimation();
+
+        };
+
+    }, []);
+
+
+    /* =====================================================
+       TOTAL VEHICLES
+    ===================================================== */
+
+    const totalVehicles =
+        junctions.reduce(
+            (
+                sum,
+                j
+            ) =>
+                sum +
+                Number(
+                    j.vehicles || 0
+                ),
+            0
+        );
+
+
+    const highTraffic =
+        junctions.filter(
+            j =>
+                j.traffic ===
+                "🔴 High"
+        ).length;
+
+
+    const activeSignals =
+        junctions.filter(
+            j =>
+                j.signal ===
+                "🟢 Green"
+        ).length;
+
+
+    const emergencies =
+        junctions.filter(
+            j =>
+                j.emergency !==
+                "None"
+        ).length;
+
+
+    /* =====================================================
+       ADD JUNCTION
+    ===================================================== */
+
+    function addJunction() {
+
+        if (
+            !clickedLocation
+        ) {
+
+            alert(
+                "Please click on the map first."
+            );
+
+            return;
+
+        }
+
+
+        if (
+            junctionName.trim() === ""
+        ) {
+
+            alert(
+                "Please enter a junction name."
+            );
+
+            return;
+
+        }
+
+
+        /*
+         * Prevent duplicate names.
+         */
+
+        const exists =
+            junctions.some(
+                j =>
+                    j.name.toLowerCase() ===
+                    junctionName.trim().toLowerCase()
+            );
+
+
+        if (exists) {
+
+            alert(
+                "Junction name already exists."
+            );
+
+            return;
+
+        }
+
+
+        const newJunction = {
+
+            id:
+                Date.now(),
+
+            name:
+                junctionName.trim(),
+
+            latitude:
+                Number(
+                    clickedLocation.lat
+                ),
+
+            longitude:
+                Number(
+                    clickedLocation.lng
+                ),
+
+            status:
+                "Active",
+
+            signal:
+                "🔴 Red",
+
+            vehicles:
+                0,
+
+            traffic:
+                "🟢 Low",
+
+            prediction:
+                "🟢 Low",
+
+            emergency:
+                "None"
+
+        };
+
+
+        setJunctions(
+            prev => [
+                ...prev,
+                newJunction
+            ]
+        );
+
+
         setJunctionName("");
+
     }
 
-    function deleteJunction(id) {
-        setJunctions(junctions.filter((j) => j.id !== id));
+
+    /* =====================================================
+       DELETE JUNCTION
+    ===================================================== */
+
+    function deleteJunction(
+        id
+    ) {
+
+        const junction =
+            junctions.find(
+                j =>
+                    j.id === id
+            );
+
+
+        if (!junction) {
+
+            return;
+
+        }
+
+
+        /*
+         * Remove roads connected
+         * to this junction too.
+         */
+
+        setRoads(
+            prev =>
+                prev.filter(
+                    road =>
+                        road.from !==
+                            junction.name &&
+                        road.to !==
+                            junction.name
+                )
+        );
+
+
+        setJunctions(
+            prev =>
+                prev.filter(
+                    j =>
+                        j.id !== id
+                )
+        );
+
+
+        /*
+         * Clear route if deleted.
+         */
+
+        setRoute([]);
+
+        setRouteResult(null);
+
+        setCarRoadPath([]);
+
+        setCarPosition(null);
+
     }
-    function changeSignal(id) {
 
-    setJunctions(
 
-        junctions.map((junction) => {
+    /* =====================================================
+       CHANGE SIGNAL
+    ===================================================== */
 
-            if (junction.id === id) {
+    function changeSignal(
+        id
+    ) {
 
-                let nextSignal = "";
+        setJunctions(
+            prev =>
+                prev.map(
+                    junction => {
 
-                if (junction.signal === "🔴 Red")
-                    nextSignal = "🟡 Yellow";
+                        if (
+                            junction.id !==
+                            id
+                        ) {
 
-                else if (junction.signal === "🟡 Yellow")
-                    nextSignal = "🟢 Green";
+                            return junction;
 
-                else
-                    nextSignal = "🔴 Red";
+                        }
 
-                return {
-                    ...junction,
-                    signal: nextSignal
-                };
-            }
 
-            return junction;
+                        let nextSignal;
 
-        })
 
+                        if (
+                            junction.signal ===
+                            "🔴 Red"
+                        ) {
+
+                            nextSignal =
+                                "🟡 Yellow";
+
+                        }
+
+                        else if (
+                            junction.signal ===
+                            "🟡 Yellow"
+                        ) {
+
+                            nextSignal =
+                                "🟢 Green";
+
+                        }
+
+                        else {
+
+                            nextSignal =
+                                "🔴 Red";
+
+                        }
+
+
+                        return {
+
+                            ...junction,
+
+                            signal:
+                                nextSignal
+
+                        };
+
+                    }
+                )
+        );
+
+    }
+
+
+    /* =====================================================
+       CHANGE JUNCTION TRAFFIC
+    ===================================================== */
+
+    function changeTraffic(
+        id
+    ) {
+
+        setJunctions(
+            prev =>
+                prev.map(
+                    junction => {
+
+                        if (
+                            junction.id !==
+                            id
+                        ) {
+
+                            return junction;
+
+                        }
+
+
+                        let nextTraffic;
+
+
+                        if (
+                            junction.traffic ===
+                            "🟢 Low"
+                        ) {
+
+                            nextTraffic =
+                                "🟡 Medium";
+
+                        }
+
+                        else if (
+                            junction.traffic ===
+                            "🟡 Medium"
+                        ) {
+
+                            nextTraffic =
+                                "🔴 High";
+
+                        }
+
+                        else {
+
+                            nextTraffic =
+                                "🟢 Low";
+
+                        }
+
+
+                        return {
+
+                            ...junction,
+
+                            traffic:
+                                nextTraffic
+
+                        };
+
+                    }
+                )
+        );
+
+    }
+
+
+    /* =====================================================
+       DISPATCH EMERGENCY
+    ===================================================== */
+
+    function dispatchEmergency(id, type) {
+
+    const emergencyJunction = junctions.find(
+        (junction) => junction.id === id
     );
 
-}
-function addTraffic(id) {
-
-    setJunctions(
-
-        junctions.map((junction) => {
-
-            if (junction.id === id) {
-
-                let vehicles = junction.vehicles + 20;
-
-                let traffic = "Low";
-
-                if (vehicles >= 60)
-                    traffic = "High";
-                else if (vehicles >= 30)
-                    traffic = "Medium";
-
-                return {
-                    ...junction,
-                    vehicles,
-                    traffic
-                };
-            }
-
-            return junction;
-
-        })
-
-    );
-
-}
-function dispatchEmergency(id, type) {
-
-    const junction = junctions.find(
-        (j) => j.id === id
-    );
-
-    if (!junction) {
+    if (!emergencyJunction) {
         return;
     }
 
-    setJunctions(
+    alert(
+        `${type} dispatched to ${emergencyJunction.name}`
+    );
 
-        junctions.map((j) => {
+    // Give emergency junction green signal
+    setJunctions((prevJunctions) =>
+        prevJunctions.map((junction) => {
 
-            if (j.id === id) {
+            if (junction.id === id) {
 
                 return {
-                    ...j,
+                    ...junction,
                     emergency: type,
-                    signal: "🟢 Green"
+                    signal: "🟢 Green",
+                    status: "Emergency Active"
                 };
 
             }
 
-            return j;
-
+            return junction;
         })
-
     );
+
+    // Set emergency vehicle at the first junction
+    const firstJunction = junctions[0];
+
+    if (!firstJunction) {
+        return;
+    }
 
     setEmergencyVehicle({
         type: type,
-        junction: junction.name
+        junction: emergencyJunction.name,
+        latitude: firstJunction.latitude,
+        longitude: firstJunction.longitude
     });
+
+    // Start emergency vehicle movement
+    startEmergencyVehicle(
+        firstJunction,
+        emergencyJunction,
+        type
+    );
+}
+async function startEmergencyVehicle(
+    startJunction,
+    destinationJunction,
+    type
+) {
+
+    if (
+        !startJunction ||
+        !destinationJunction
+    ) {
+        return;
+    }
+
+    // If already at destination
+    if (
+        startJunction.name ===
+        destinationJunction.name
+    ) {
+
+        setEmergencyVehicle((prev) => ({
+            ...prev,
+            latitude: destinationJunction.latitude,
+            longitude: destinationJunction.longitude
+        }));
+
+        return;
+    }
+
+    // Build road graph
+    const graph = buildGraph(
+        junctions,
+        roads
+    );
+
+    // Find shortest route
+    const emergencyRoute = dijkstra(
+        graph,
+        startJunction.name,
+        destinationJunction.name
+    );
+
+    if (
+        !emergencyRoute ||
+        emergencyRoute.length < 2
+    ) {
+
+        alert(
+            `No emergency route available to ${destinationJunction.name}`
+        );
+
+        return;
+    }
+
+    console.log(
+        "🚨 Emergency Route:",
+        emergencyRoute
+    );
+
+    // Move through every junction
+    for (
+        let i = 0;
+        i < emergencyRoute.length - 1;
+        i++
+    ) {
+
+        const start = junctions.find(
+            j => j.name === emergencyRoute[i]
+        );
+
+        const end = junctions.find(
+            j => j.name === emergencyRoute[i + 1]
+        );
+
+        if (!start || !end) {
+            continue;
+        }
+
+        await moveEmergencyBetween(
+            start,
+            end
+        );
+    }
+
+    console.log(
+        `🚨 ${type} reached ${destinationJunction.name}`
+    );
+
+    // Keep vehicle at destination
+    setEmergencyVehicle((prev) => ({
+        ...prev,
+        latitude: destinationJunction.latitude,
+        longitude: destinationJunction.longitude
+    }));
+}
+function moveEmergencyBetween(start, end) {
+
+    return new Promise((resolve) => {
+
+        let step = 0;
+
+        const totalSteps = 100;
+
+        const interval = setInterval(() => {
+
+            const progress =
+                step / totalSteps;
+
+            const lat =
+                Number(start.latitude) +
+                (
+                    Number(end.latitude) -
+                    Number(start.latitude)
+                ) * progress;
+
+            const lng =
+                Number(start.longitude) +
+                (
+                    Number(end.longitude) -
+                    Number(start.longitude)
+                ) * progress;
+
+            setEmergencyVehicle((prev) => {
+
+                if (!prev) {
+                    return prev;
+                }
+
+                return {
+                    ...prev,
+                    latitude: lat,
+                    longitude: lng
+                };
+
+            });
+
+            step++;
+
+            if (step > totalSteps) {
+
+                clearInterval(interval);
+
+                setEmergencyVehicle((prev) => {
+
+                    if (!prev) {
+                        return prev;
+                    }
+
+                    return {
+                        ...prev,
+                        latitude:
+                            Number(end.latitude),
+                        longitude:
+                            Number(end.longitude)
+                    };
+
+                });
+
+                resolve();
+            }
+
+        }, 30);
+
+    });
+}
+
+    /* =====================================================
+       EMERGENCY ROUTE
+    ===================================================== */
+
+    function findEmergencyRoute(
+        destination
+    ) {
+
+        if (
+            !destination ||
+            junctions.length < 2
+        ) {
+
+            return;
+
+        }
+
+
+        /*
+         * First junction = emergency vehicle start.
+         */
+
+        const emergencyStart =
+            junctions[0].name;
+
+
+        if (
+            emergencyStart ===
+            destination
+        ) {
+
+            return;
+
+        }
+
+
+        const graph =
+            buildGraph(
+                junctions,
+                roads
+            );
+
+
+        const result =
+            dijkstra(
+                graph,
+                emergencyStart,
+                destination
+            );
+
+
+        if (
+            !result ||
+            result.length < 2
+        ) {
+
+            alert(
+                "❌ No route available for emergency vehicle."
+            );
+
+            return;
+
+        }
+
+
+        console.log(
+            "🚨 Emergency Route:",
+            result
+        );
+
+
+        setRoute(
+            result
+        );
+
+
+        /*
+         * Car follows emergency route too.
+         */
+
+        setCarRoadPath([]);
+
+    }
+
+
+    /* =====================================================
+       ADD ROAD
+    ===================================================== */
+
+    function addRoad() {
+
+        if (
+            from === "" ||
+            to === "" ||
+            distance === ""
+        ) {
+
+            alert(
+                "Fill all road details."
+            );
+
+            return;
+
+        }
+
+
+        if (
+            from === to
+        ) {
+
+            alert(
+                "Choose two different junctions."
+            );
+
+            return;
+
+        }
+
+
+        const distanceNumber =
+            Number(distance);
+
+
+        if (
+            !Number.isFinite(
+                distanceNumber
+            ) ||
+            distanceNumber <= 0
+        ) {
+
+            alert(
+                "Enter a valid distance."
+            );
+
+            return;
+
+        }
+
+
+        /*
+         * Prevent duplicate road.
+         */
+
+        const exists =
+            roads.some(
+                road =>
+                    (
+                        road.from ===
+                            from &&
+                        road.to ===
+                            to
+                    ) ||
+                    (
+                        road.from ===
+                            to &&
+                        road.to ===
+                            from
+                    )
+            );
+
+
+        if (exists) {
+
+            alert(
+                "Road already exists."
+            );
+
+            return;
+
+        }
+
+const newRoad = {
+    id: Date.now(),
+    from,
+    to,
+    distance: Number(distance),
+    traffic: "Low",
+    accident: false
+};
+
+
+        setRoads(
+            prev => [
+                ...prev,
+                newRoad
+            ]
+        );
+
+
+        setFrom("");
+
+        setTo("");
+
+        setDistance("");
+
+    }
+
+
+    /* =====================================================
+       CHANGE ROAD TRAFFIC
+    ===================================================== */
+
+    function changeRoadTraffic(
+        id
+    ) {
+
+        setRoads(
+            prev =>
+                prev.map(
+                    road => {
+
+                        if (
+                            road.id !==
+                            id
+                        ) {
+
+                            return road;
+
+                        }
+
+
+                        let nextTraffic;
+
+
+                        if (
+                            road.traffic ===
+                            "Low"
+                        ) {
+
+                            nextTraffic =
+                                "Medium";
+
+                        }
+
+                        else if (
+                            road.traffic ===
+                            "Medium"
+                        ) {
+
+                            nextTraffic =
+                                "High";
+
+                        }
+
+                        else {
+
+                            nextTraffic =
+                                "Low";
+
+                        }
+
+
+                        return {
+
+                            ...road,
+
+                            traffic:
+                                nextTraffic
+
+                        };
+
+                    }
+                )
+        );
+
+    }
+
+
+    /* =====================================================
+       ACCIDENT
+    ===================================================== */
+
+  function simulateAccident(id) {
+
+    setRoads((prevRoads) => {
+
+        return prevRoads.map((road) => {
+
+            if (road.id === id) {
+
+                return {
+                    ...road,
+                    accident: true,
+                    traffic: "High"
+                };
+
+            }
+
+            return road;
+
+        });
+
+    });
+
+    alert("🚨 Accident reported! Road is now blocked.");
 
 }
 
+
+  function clearAccident(id) {
+
+    setRoads((prevRoads) => {
+
+        return prevRoads.map((road) => {
+
+            if (road.id === id) {
+
+                return {
+                    ...road,
+                    accident: false,
+                    traffic: "Low"
+                };
+
+            }
+
+            return road;
+
+        });
+
+    });
+
+    alert("✅ Accident cleared. Road is available again.");
+
+}
+
+    /* =====================================================
+       FIND SHORTEST ROUTE
+    ===================================================== */
 function findRoute() {
 
     if (!start || !destination) {
@@ -291,7 +1803,36 @@ function findRoute() {
         return;
     }
 
-    const graph = buildGraph(junctions, roads);
+    /* Check if start and destination are same */
+    if (start === destination) {
+        alert("Start and destination cannot be the same.");
+        return;
+    }
+
+    /* --------------------------------
+       BUILD ACCIDENT-AWARE GRAPH
+    -------------------------------- */
+
+    const availableRoads = roads.filter(
+        road => !road.accident
+    );
+
+    console.log("🛣 Available Roads:", availableRoads);
+
+    /* Build graph WITHOUT accident roads */
+
+    
+
+const graph = buildGraph(
+    junctions,
+    availableRoads
+);
+
+    console.log("🧠 Accident-Aware Graph:", graph);
+
+    /* --------------------------------
+       FIND SHORTEST ROUTE
+    -------------------------------- */
 
     const result = dijkstra(
         graph,
@@ -299,12 +1840,25 @@ function findRoute() {
         destination
     );
 
-    if (result.length === 0) {
+    console.log(
+        "🧠 Accident-Aware Route:",
+        result
+    );
+
+    /* --------------------------------
+       NO ROUTE
+    -------------------------------- */
+
+    if (!result || result.length === 0) {
 
         setRouteResult({
             route: "No Route Found",
             distance: "-",
-            time: "-"
+            time: "-",
+            recommendation: {
+                message:
+                    "⚠️ No available route. Roads may be blocked by accidents."
+            }
         });
 
         setRoute([]);
@@ -312,107 +1866,168 @@ function findRoute() {
         return;
     }
 
+    /* --------------------------------
+       CALCULATE DISTANCE + TIME
+    -------------------------------- */
+
     let totalDistance = 0;
     let totalTime = 0;
 
-    // Calculate distance and time
-    for (let i = 0; i < result.length - 1; i++) {
+    for (
+        let i = 0;
+        i < result.length - 1;
+        i++
+    ) {
 
-        const road = roads.find((r) => {
+       const road = availableRoads.find((r) => {
+            
 
-            return (
-                (r.from === result[i] &&
-                 r.to === result[i + 1]) ||
+                return (
+                    (
+                        r.from === result[i] &&
+                        r.to === result[i + 1]
+                    ) ||
+                    (
+                        r.from === result[i + 1] &&
+                        r.to === result[i]
+                    )
+                );
 
-                (r.from === result[i + 1] &&
-                 r.to === result[i])
-            );
-
-        });
+            }
+        );
 
         if (!road) {
             continue;
         }
 
-        const roadDistance = Number(road.distance);
+        const roadDistance =
+            Number(road.distance) || 0;
 
         totalDistance += roadDistance;
 
-        let speed = 30;
+        /* -------------------------
+           TRAFFIC SPEED
+        ------------------------- */
+
+        let speed = 60;
 
         if (road.traffic === "Low") {
-            speed = 30;
+            speed = 60;
         }
         else if (road.traffic === "Medium") {
-            speed = 20;
+            speed = 40;
         }
         else if (road.traffic === "High") {
-            speed = 10;
+            speed = 20;
+        }
+
+        /* -------------------------
+           WEATHER EFFECT
+        ------------------------- */
+
+        if (weather === "Rain") {
+            speed = speed * 0.8;
+        }
+        else if (weather === "Heavy Rain") {
+            speed = speed * 0.6;
         }
 
         const roadTime =
             (roadDistance / speed) * 60;
 
         totalTime += roadTime;
-
-        console.log(
-            "Road:",
-            road.from,
-            "→",
-            road.to,
-            "| Distance:",
-            roadDistance,
-            "km",
-            "| Traffic:",
-            road.traffic,
-            "| Speed:",
-            speed,
-            "km/h",
-            "| Time:",
-            roadTime,
-            "minutes"
-        );
     }
 
-    const estimatedTime = Math.ceil(totalTime);
+    const estimatedTime =
+        Math.ceil(totalTime);
 
-    // AI Recommendation
-    const aiRecommendation = recommendRoute(
-        result,
-        roads
-    );
+    /* --------------------------------
+       AI RECOMMENDATION
+    -------------------------------- */
 
-    console.log("Selected Route:", result);
-    console.log("Total Distance:", totalDistance);
-    console.log("Estimated Time:", estimatedTime);
-    console.log("AI Recommendation:", aiRecommendation);
+    const aiRecommendation =
+        recommendRoute(
+            result,
+            availableRoads
+        );
 
-    // Show route on map
+    /* --------------------------------
+       CHECK WHETHER ACCIDENT WAS AVOIDED
+    -------------------------------- */
+
+    const accidentExists =
+        roads.some(
+            road => road.accident === true
+        );
+
+    let recommendationMessage =
+        aiRecommendation?.message ||
+        "✅ Shortest available route selected.";
+
+    if (accidentExists) {
+
+        recommendationMessage =
+            "⚠️ Accident detected. Alternative accident-free route selected.";
+
+    }
+
+    /* --------------------------------
+       SHOW ROUTE
+    -------------------------------- */
+
     setRoute(result);
 
-    // Show result on screen
-   setRouteResult({
-    route: result.join(" ➜ "),
-    distance: totalDistance,
-    time: estimatedTime,
-    path: result,
-    recommendation: aiRecommendation
-});
+    /* --------------------------------
+       SHOW RESULT
+    -------------------------------- */
 
-    // Start car animation
+    setRouteResult({
+
+        route: result.join(" ➜ "),
+
+        distance: totalDistance,
+
+        time: estimatedTime,
+
+        path: result,
+
+        recommendation: {
+
+            ...aiRecommendation,
+
+            message: recommendationMessage
+
+        }
+
+    });
+
+    console.log(
+        "🚗 Selected Route:",
+        result
+    );
+
+    console.log(
+        "📏 Distance:",
+        totalDistance,
+        "km"
+    );
+
+    console.log(
+        "⏱ Estimated Time:",
+        estimatedTime,
+        "minutes"
+    );
     setTimeout(() => {
-
-        startCar(result);
-
-    }, 300);
+    startCar(result);
+}, 300);
 }
-
-
 async function startCar(path) {
 
     if (!path || path.length < 2) {
         return;
     }
+
+    console.log("🚗 Starting car:", path);
 
     for (let i = 0; i < path.length - 1; i++) {
 
@@ -425,6 +2040,11 @@ async function startCar(path) {
         );
 
         if (!startJunction || !endJunction) {
+            console.log(
+                "Junction not found:",
+                path[i],
+                path[i + 1]
+            );
             continue;
         }
 
@@ -433,576 +2053,1372 @@ async function startCar(path) {
             endJunction
         );
     }
+
+    console.log("🚗 Car reached destination");
 }
+
+
 function moveBetween(start, end) {
 
     return new Promise((resolve) => {
 
         let step = 0;
-        const totalSteps = 150;
+        const totalSteps = 100;
 
         const interval = setInterval(() => {
 
+            const progress =
+                step / totalSteps;
+
             const lat =
-                start.latitude +
-                ((end.latitude - start.latitude) * step) /
-                totalSteps;
+                Number(start.latitude) +
+                (
+                    Number(end.latitude) -
+                    Number(start.latitude)
+                ) * progress;
 
             const lng =
-                start.longitude +
-                ((end.longitude - start.longitude) * step) /
-                totalSteps;
+                Number(start.longitude) +
+                (
+                    Number(end.longitude) -
+                    Number(start.longitude)
+                ) * progress;
 
-            setCarPosition([lat, lng]);
+            setCarPosition([
+                lat,
+                lng
+            ]);
 
             step++;
 
             if (step > totalSteps) {
 
                 clearInterval(interval);
-                resolve();
 
+                setCarPosition([
+                    Number(end.latitude),
+                    Number(end.longitude)
+                ]);
+
+                resolve();
             }
 
-        }, 20);
+        }, 30);
 
     });
 
 }
 
-function changeTraffic(id) {
 
-    setJunctions(
+    /* =====================================================
+       CLEAR ALL DATA
+    ===================================================== */
 
-        junctions.map((junction) => {
-
-            if (junction.id === id) {
-
-                let nextTraffic = "";
-
-                if (junction.traffic === "🟢 Low")
-                    nextTraffic = "🟡 Medium";
-
-                else if (junction.traffic === "🟡 Medium")
-                    nextTraffic = "🔴 High";
-
-                else
-                    nextTraffic = "🟢 Low";
-
-                return {
-                    ...junction,
-                    traffic: nextTraffic
-                };
-            }
-
-            return junction;
-
-        })
-
-    );
-
-}
-
-    function addRoad() {
-
-        if (from === "" || to === "" || distance === "") {
-            alert("Fill all road details.");
-            return;
-        }
-
-        if (from === to) {
-            alert("Choose two different junctions.");
-            return;
-        }
-
-       const newRoad = {
-    id: Date.now(),
-    from,
-    to,
-    distance,
-    traffic: "Low"
-};
-
-        setRoads([...roads, newRoad]);
-
-        setFrom("");
-        setTo("");
-        setDistance("");
-    }
-    function changeRoadTraffic(id) {
-
-    setRoads(
-
-        roads.map((road) => {
-
-            if (road.id === id) {
-
-                let nextTraffic = "";
-
-                if (road.traffic === "Low")
-                    nextTraffic = "Medium";
-
-                else if (road.traffic === "Medium")
-                    nextTraffic = "High";
-
-                else
-                    nextTraffic = "Low";
-
-                return {
-                    ...road,
-                    traffic: nextTraffic
-                };
-            }
-
-            return road;
-
-        })
-
-    );
-
-}
     function clearData() {
 
-    localStorage.removeItem("junctions");
-    localStorage.removeItem("roads");
+        stopCarAnimation();
 
-    setJunctions([]);
-    setRoads([]);
 
-    alert("All data cleared.");
+        localStorage.removeItem(
+            "junctions"
+        );
 
-}
+        localStorage.removeItem(
+            "roads"
+        );
+
+
+        setJunctions([]);
+
+        setRoads([]);
+
+        setRoute([]);
+
+        setRouteResult(null);
+
+        setCarRoadPath([]);
+
+        setCarPosition(null);
+
+        setEmergencyVehicle(null);
+
+
+        alert(
+            "All data cleared."
+        );
+
+    }
+
+
+    /* =====================================================
+       RETURN UI
+    ===================================================== */
 
     return (
 
         <div className="map-page">
 
-            <h1>🗺 City Map</h1>
+            <h1>
+                🗺 City Map
+            </h1>
+
+
+            {/* =================================================
+                TOP DASHBOARD
+            ================================================= */}
+
             <div className="dashboard">
 
-    <div className="dashboard-card">
-        <h3>🚗 Total Vehicles</h3>
-        <h2>{totalVehicles}</h2>
-    </div>
+                <div className="dashboard-card">
 
-    <div className="dashboard-card">
-        <h3>🔴 High Traffic</h3>
-        <h2>{highTraffic}</h2>
-    </div>
+                    <h3>
+                        🚗 Total Vehicles
+                    </h3>
 
-    <div className="dashboard-card">
-        <h3>🟢 Green Signals</h3>
-        <h2>{activeSignals}</h2>
-    </div>
+                    <h2>
+                        {totalVehicles}
+                    </h2>
 
-    <div className="dashboard-card">
-        <h3>🚑 Emergencies</h3>
-        <h2>{emergencies}</h2>
-    </div>
-
-</div>
-            <div className="dashboard">
-
-    <div className="card">
-        <h3>Junctions</h3>
-        <h2>{junctions.length}</h2>
-    </div>
-
-    <div className="card">
-        <h3>Roads</h3>
-        <h2>{roads.length}</h2>
-    </div>
-
-    <div className="card">
-        <h3>Vehicles</h3>
-        <h2>{totalVehicles}</h2>
-    </div>
-
-    <div className="card">
-        <h3>High Traffic</h3>
-        <h2>{highTraffic}</h2>
-    </div>
-
-    <div className="card">
-        <h3>Green Signals</h3>
-        <h2>{activeSignals}</h2>
-    </div>
-
-    <div className="card">
-        <h3>Emergencies</h3>
-        <h2>{emergencies}</h2>
-    </div>
-
-</div>
-
-            <p className="subtitle">
-                Build and manage your city's road network.
-            </p>
-      <CityMap
-    junctions={junctions}
-    roads={roads}
-    route={route}
-    routeResult={routeResult}
-     carPosition={carPosition}
-    onMapClick={setClickedLocation}
-    onMarkerClick={(junction) => {
-
-    if (!selectedFrom) {
-        setSelectedFrom(junction);
-    }
-    else if (!selectedTo) {
-        setSelectedTo(junction);
-    }
-    else {
-        setSelectedFrom(junction);
-        setSelectedTo(null);
-    }
-
-}}
-/>
+                </div>
 
 
-<p>
-    Selected Location:
-    {
-        clickedLocation &&
-        `${clickedLocation.lat}, ${clickedLocation.lng}`
-    }
-</p>
-<h3>Selected Junctions</h3>
+                <div className="dashboard-card">
 
-<p>
-<b>From:</b> {selectedFrom ? selectedFrom.name : "None"}
-</p>
+                    <h3>
+                        🔴 High Traffic
+                    </h3>
 
-<p>
-<b>To:</b> {selectedTo ? selectedTo.name : "None"}
-</p>
+                    <h2>
+                        {highTraffic}
+                    </h2>
 
-<hr />
+                </div>
 
-            <input
-                type="text"
-                placeholder="Enter Junction Name"
-                value={junctionName}
-                onChange={(e) => setJunctionName(e.target.value)}
-                className="input-box"
-            />
 
-            <button
-                className="add-btn"
-                onClick={addJunction}
-            >
-                Add Junction
-            </button>
+                <div className="dashboard-card">
 
-            <hr />
+                    <h3>
+                        🟢 Green Signals
+                    </h3>
 
-            <h2>Connect Junctions</h2>
+                    <h2>
+                        {activeSignals}
+                    </h2>
 
-            <select
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-            >
-                <option value="">Select From</option>
+                </div>
 
-                {junctions.map((j) => (
-                    <option key={j.id} value={j.name}>
-                        {j.name}
-                    </option>
-                ))}
 
-            </select>
+                <div className="dashboard-card">
 
-            <select
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-            >
-                <option value="">Select To</option>
+                    <h3>
+                        🚑 Emergencies
+                    </h3>
 
-                {junctions.map((j) => (
-                    <option key={j.id} value={j.name}>
-                        {j.name}
-                    </option>
-                ))}
+                    <h2>
+                        {emergencies}
+                    </h2>
 
-            </select>
-
-            <input
-                type="number"
-                placeholder="Distance (km)"
-                value={distance}
-                onChange={(e) => setDistance(e.target.value)}
-            />
-
-            <button
-                className="add-btn"
-                onClick={addRoad}
-            >
-                Connect Road
-            </button>
-
-            <hr />
-
-            <h2>Junctions</h2>
-
-            <div className="junction-list">
-
-                {junctions.map((junction) => (
-
-                    <div
-                        key={junction.id}
-                        className="junction-card"
-                    >
-
-                        <h3>📍 {junction.name}</h3>
-
-                        <p><strong>ID:</strong> {junction.id}</p>
-
-<p><strong>Status:</strong> {junction.status}</p>
-
-<p><strong>Signal:</strong> {junction.signal}</p>
-
-<p><strong>Vehicles:</strong> {junction.vehicles}</p>
-
-<p><strong>Traffic:</strong> {junction.traffic}</p>
-<p>
-    <strong>Prediction:</strong> {junction.prediction}
-</p>
-<p>
-<strong>AI Prediction:</strong> {junction.prediction}
-</p>
-<p>
-    <strong>Emergency:</strong> {junction.emergency}
-</p>
-{junction.emergency !== "None" && (
-
-    <p className="emergency-active">
-        🚨 Emergency Priority Active
-    </p>
-
-)}
-<button
-    className="signal-btn"
-    onClick={() => changeSignal(junction.id)}
->
-    Change Signal
-</button>
-<button
-    className="traffic-btn"
-    onClick={() => changeTraffic(junction.id)}
->
-    🚗 Change Traffic
-</button>
-<div className="emergency-buttons">
-
-<button
-className="ambulance-btn"
-onClick={() => dispatchEmergency(junction.id,"🚑 Ambulance")}
->
-🚑 Ambulance
-</button>
-
-<button
-className="fire-btn"
-onClick={() => dispatchEmergency(junction.id,"🚒 Fire Truck")}
->
-🚒 Fire
-</button>
-
-<button
-className="police-btn"
-onClick={() => dispatchEmergency(junction.id,"🚓 Police")}
->
-🚓 Police
-</button>
-
-</div>
-
-                        <button
-                            className="delete-btn"
-                            onClick={() => deleteJunction(junction.id)}
-                        >
-                            🗑 Delete
-                        </button>
-
-                    </div>
-
-                ))}
+                </div>
 
             </div>
 
+
+            {/* =================================================
+                SECOND DASHBOARD
+            ================================================= */}
+
+            <div className="dashboard">
+
+                <div className="card">
+
+                    <h3>
+                        Junctions
+                    </h3>
+
+                    <h2>
+                        {junctions.length}
+                    </h2>
+
+                </div>
+
+
+                <div className="card">
+
+                    <h3>
+                        Roads
+                    </h3>
+
+                    <h2>
+                        {roads.length}
+                    </h2>
+
+                </div>
+
+
+                <div className="card">
+
+                    <h3>
+                        Vehicles
+                    </h3>
+
+                    <h2>
+                        {totalVehicles}
+                    </h2>
+
+                </div>
+
+
+                <div className="card">
+
+                    <h3>
+                        High Traffic
+                    </h3>
+
+                    <h2>
+                        {highTraffic}
+                    </h2>
+
+                </div>
+
+
+                <div className="card">
+
+                    <h3>
+                        Green Signals
+                    </h3>
+
+                    <h2>
+                        {activeSignals}
+                    </h2>
+
+                </div>
+
+
+                <div className="card">
+
+                    <h3>
+                        Emergencies
+                    </h3>
+
+                    <h2>
+                        {emergencies}
+                    </h2>
+
+                </div>
+
+            </div>
+
+
+            <p className="subtitle">
+
+                Build and manage your city's
+                road network.
+
+            </p>
+
+
+            {/* =================================================
+                CITY MAP
+            ================================================= */}
+
+            <CityMap
+
+                junctions={
+                    junctions
+                }
+
+                roads={
+                    roads
+                }
+
+                route={
+                    route
+                }
+
+                routeResult={
+                    routeResult
+                }
+
+                carPosition={
+                    carPosition
+                }
+                emergencyVehicle={emergencyVehicle}
+
+                onRoadPathReady={
+                    setCarRoadPath
+                }
+
+                onMapClick={
+                    setClickedLocation
+                }
+
+                onMarkerClick={(
+                    junction
+                ) => {
+
+                    if (
+                        !selectedFrom
+                    ) {
+
+                        setSelectedFrom(
+                            junction
+                        );
+
+                    }
+
+                    else if (
+                        !selectedTo
+                    ) {
+
+                        setSelectedTo(
+                            junction
+                        );
+
+                    }
+
+                    else {
+
+                        setSelectedFrom(
+                            junction
+                        );
+
+                        setSelectedTo(
+                            null
+                        );
+
+                    }
+
+                }}
+
+            />
+
+
+            {/* =================================================
+                SELECTED LOCATION
+            ================================================= */}
+
+            <p>
+
+                Selected Location:
+
+                {clickedLocation &&
+                    ` ${clickedLocation.lat},
+                    ${clickedLocation.lng}`}
+
+            </p>
+
+
+            <h3>
+                Selected Junctions
+            </h3>
+
+
+            <p>
+
+                <b>
+                    From:
+                </b>{" "}
+
+                {
+                    selectedFrom
+                        ? selectedFrom.name
+                        : "None"
+                }
+
+            </p>
+
+
+            <p>
+
+                <b>
+                    To:
+                </b>{" "}
+
+                {
+                    selectedTo
+                        ? selectedTo.name
+                        : "None"
+                }
+
+            </p>
+
+
             <hr />
 
-            <h2>Road Network</h2>
+
+            {/* =================================================
+                ADD JUNCTION
+            ================================================= */}
+
+            <input
+
+                type="text"
+
+                placeholder="Enter Junction Name"
+
+                value={
+                    junctionName
+                }
+
+                onChange={
+                    e =>
+                        setJunctionName(
+                            e.target.value
+                        )
+                }
+
+                className="input-box"
+
+            />
+
+
+            <button
+
+                className="add-btn"
+
+                onClick={
+                    addJunction
+                }
+
+            >
+
+                Add Junction
+
+            </button>
+
+
             <hr />
-<h2>🛣 Shortest Route Finder</h2>
 
-<select
-    value={start}
-    onChange={(e) => setStart(e.target.value)}
+
+            {/* =================================================
+                CONNECT JUNCTIONS
+            ================================================= */}
+
+            <h2>
+                Connect Junctions
+            </h2>
+
+
+            <select
+
+                value={
+                    from
+                }
+
+                onChange={
+                    e =>
+                        setFrom(
+                            e.target.value
+                        )
+                }
+
+            >
+
+                <option value="">
+                    Select From
+                </option>
+
+
+                {junctions.map(
+                    j => (
+
+                        <option
+                            key={
+                                j.id
+                            }
+                            value={
+                                j.name
+                            }
+                        >
+
+                            {
+                                j.name
+                            }
+
+                        </option>
+
+                    )
+                )}
+
+            </select>
+
+
+            <select
+
+                value={
+                    to
+                }
+
+                onChange={
+                    e =>
+                        setTo(
+                            e.target.value
+                        )
+                }
+
+            >
+
+                <option value="">
+                    Select To
+                </option>
+
+
+                {junctions.map(
+                    j => (
+
+                        <option
+                            key={
+                                j.id
+                            }
+                            value={
+                                j.name
+                            }
+                        >
+
+                            {
+                                j.name
+                            }
+
+                        </option>
+
+                    )
+                )}
+
+            </select>
+
+
+            <input
+
+                type="number"
+
+                placeholder="Distance (km)"
+
+                value={
+                    distance
+                }
+
+                onChange={
+                    e =>
+                        setDistance(
+                            e.target.value
+                        )
+                }
+
+            />
+
+
+            <button
+
+                className="add-btn"
+
+                onClick={
+                    addRoad
+                }
+
+            >
+
+                Connect Road
+
+            </button>
+
+
+            <hr />
+
+
+            {/* =================================================
+                JUNCTIONS
+            ================================================= */}
+
+            <h2>
+                Junctions
+            </h2>
+
+
+            <div className="junction-list">
+
+                {junctions.map(
+                    junction => (
+
+                        <div
+
+                            key={
+                                junction.id
+                            }
+
+                            className="junction-card"
+
+                        >
+
+                            <h3>
+                                📍{" "}
+                                {
+                                    junction.name
+                                }
+                            </h3>
+
+
+                            <p>
+
+                                <strong>
+                                    ID:
+                                </strong>{" "}
+
+                                {
+                                    junction.id
+                                }
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    Status:
+                                </strong>{" "}
+
+                                {
+                                    junction.status
+                                }
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    Signal:
+                                </strong>{" "}
+
+                                {
+                                    junction.signal
+                                }
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    Vehicles:
+                                </strong>{" "}
+
+                                {
+                                    junction.vehicles
+                                }
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    Traffic:
+                                </strong>{" "}
+
+                                {
+                                    junction.traffic
+                                }
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    AI Prediction:
+                                </strong>{" "}
+
+                                {
+                                    junction.prediction
+                                }
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    Emergency:
+                                </strong>{" "}
+
+                                {
+                                    junction.emergency
+                                }
+
+                            </p>
+
+
+                            {junction.emergency !==
+                                "None" && (
+
+                                <p className="emergency-active">
+
+                                    🚨 Emergency Priority Active
+
+                                </p>
+
+                            )}
+
+
+                            <button
+
+                                className="signal-btn"
+
+                                onClick={() =>
+                                    changeSignal(
+                                        junction.id
+                                    )
+                                }
+
+                            >
+
+                                Change Signal
+
+                            </button>
+
+
+                            <button
+
+                                className="traffic-btn"
+
+                                onClick={() =>
+                                    changeTraffic(
+                                        junction.id
+                                    )
+                                }
+
+                            >
+
+                                🚗 Change Traffic
+
+                            </button>
+
+
+                            <div className="emergency-buttons">
+
+
+                                <button
+
+                                    className="ambulance-btn"
+
+                                    onClick={() =>
+                                        dispatchEmergency(
+                                            junction.id,
+                                            "🚑 Ambulance"
+                                        )
+                                    }
+
+                                >
+
+                                    🚑 Ambulance
+
+                                </button>
+
+
+                                <button
+
+                                    className="fire-btn"
+
+                                    onClick={() =>
+                                        dispatchEmergency(
+                                            junction.id,
+                                            "🚒 Fire Truck"
+                                        )
+                                    }
+
+                                >
+
+                                    🚒 Fire
+
+                                </button>
+
+
+                                <button
+
+                                    className="police-btn"
+
+                                    onClick={() =>
+                                        dispatchEmergency(
+                                            junction.id,
+                                            "🚓 Police"
+                                        )
+                                    }
+
+                                >
+
+                                    🚓 Police
+
+                                </button>
+
+
+                            </div>
+
+
+                            <button
+
+                                className="delete-btn"
+
+                                onClick={() =>
+                                    deleteJunction(
+                                        junction.id
+                                    )
+                                }
+
+                            >
+
+                                🗑 Delete
+
+                            </button>
+
+
+                        </div>
+
+                    )
+                )}
+
+            </div>
+
+
+            <hr />
+
+
+            {/* =================================================
+                WEATHER
+            ================================================= */}
+
+            <h2>
+                🛣 Shortest Route Finder
+            </h2>
+
+
+            <div className="weather-section">
+
+                <h3>
+                    🌦️ Weather Condition
+                </h3>
+
+
+                <select
+
+                    value={
+                        weather
+                    }
+
+                    onChange={
+                        e =>
+                            setWeather(
+                                e.target.value
+                            )
+                    }
+
+                >
+
+                    <option value="Clear">
+                        ☀️ Clear
+                    </option>
+
+                    <option value="Rain">
+                        🌧️ Rain
+                    </option>
+
+                    <option value="Heavy Rain">
+                        ⛈️ Heavy Rain
+                    </option>
+
+                </select>
+
+
+                <p>
+
+                    <strong>
+                        Current Weather:
+                    </strong>{" "}
+
+                    {
+                        weather
+                    }
+
+                </p>
+
+            </div>
+
+
+            {/* =================================================
+                START
+            ================================================= */}
+
+            <select
+
+                value={
+                    start
+                }
+
+                onChange={
+                    e =>
+                        setStart(
+                            e.target.value
+                        )
+                }
+
+            >
+
+                <option value="">
+                    Start Junction
+                </option>
+
+
+                {junctions.map(
+                    j => (
+
+                        <option
+
+                            key={
+                                j.id
+                            }
+
+                            value={
+                                j.name
+                            }
+
+                        >
+
+                            {
+                                j.name
+                            }
+
+                        </option>
+
+                    )
+                )}
+
+            </select>
+
+
+            {/* =================================================
+                DESTINATION
+            ================================================= */}
+
+            <select
+
+                value={
+                    destination
+                }
+
+                onChange={
+                    e =>
+                        setDestination(
+                            e.target.value
+                        )
+                }
+
+            >
+
+                <option value="">
+                    Destination Junction
+                </option>
+
+
+                {junctions.map(
+                    j => (
+
+                        <option
+
+                            key={
+                                j.id
+                            }
+
+                            value={
+                                j.name
+                            }
+
+                        >
+
+                            {
+                                j.name
+                            }
+
+                        </option>
+
+                    )
+                )}
+
+            </select>
+
+
+            <button
+
+                className="route-btn"
+
+                onClick={
+                    findRoute
+                }
+
+            >
+
+                Find Route
+
+            </button>
+
+
+            {/* =================================================
+                EMERGENCY STATUS
+            ================================================= */}
+
+            {emergencyVehicle && (
+
+                <div className="route-card">
+
+                    <h3>
+                        🚨 Emergency Vehicle Active
+                    </h3>
+
+
+                    <p>
+
+                        <strong>
+                            Vehicle:
+                        </strong>{" "}
+
+                        {
+                            emergencyVehicle.type
+                        }
+
+                    </p>
+
+
+                    <p>
+
+                        <strong>
+                            Junction:
+                        </strong>{" "}
+
+                        {
+                            emergencyVehicle.junction
+                        }
+
+                    </p>
+
+
+                    <p>
+
+                        🟢 Signal priority
+                        has been given.
+
+                    </p>
+
+                </div>
+
+            )}
+
+
+            {/* =================================================
+                ROUTE RESULT
+            ================================================= */}
+
+            {routeResult && (
+
+                <div className="route-card">
+
+                    <h3>
+                        🛣 Shortest Route
+                    </h3>
+
+
+                    <p>
+
+                        <strong>
+                            Route:
+                        </strong>{" "}
+
+                        {
+                            routeResult.route
+                        }
+
+                    </p>
+
+
+                    <p>
+
+                        <strong>
+                            Distance:
+                        </strong>{" "}
+
+                        {
+                            routeResult.distance
+                        } km
+
+                    </p>
+
+
+                    <p>
+
+                        <strong>
+                            🌦️ Weather:
+                        </strong>{" "}
+
+                        {
+                            weather
+                        }
+
+                    </p>
+
+
+                    <p>
+
+                        <strong>
+                            Estimated Time:
+                        </strong>{" "}
+
+                        {
+                            routeResult.time
+                        } minutes
+
+                    </p>
+
+
+                    {routeResult.recommendation && (
+
+                        <p>
+
+                            <strong>
+                                🤖 AI Recommendation:
+                            </strong>{" "}
+
+                            {
+                                routeResult
+                                    .recommendation
+                                    ?.message
+                            }
+
+                        </p>
+
+                    )}
+
+
+                    {routeResult
+                        .recommendation
+                        ?.alternativeRoute && (
+
+                        <>
+
+                            <p>
+
+                                <strong>
+                                    🔄 Alternative Route:
+                                </strong>{" "}
+
+                                {
+                                    routeResult
+                                        .recommendation
+                                        .alternativeRoute
+                                }
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    📏 Alternative Distance:
+                                </strong>{" "}
+
+                                {
+                                    routeResult
+                                        .recommendation
+                                        .alternativeDistance
+                                } km
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    ⏱ Alternative Time:
+                                </strong>{" "}
+
+                                {
+                                    routeResult
+                                        .recommendation
+                                        .alternativeTime
+                                } minutes
+
+                            </p>
+
+                        </>
+
+                    )}
+
+                </div>
+
+            )}
+
+
+            <hr />
+
+
+            {/* =================================================
+                ROAD NETWORK
+            ================================================= */}
+
+            <h2>
+                🛣 Road Network
+            </h2>
+
+
+            {roads.length === 0 ? (
+
+                <p>
+                    No roads connected yet.
+                </p>
+
+            ) : (
+
+                roads.map(
+                    road => (
+
+                        <div
+
+                            key={
+                                road.id
+                            }
+
+                            className="junction-card"
+
+                        >
+
+                            <p>
+
+                                🚗{" "}
+
+                                <strong>
+                                    {
+                                        road.from
+                                    }
+                                </strong>
+
+                                {" ➜ "}
+
+                                <strong>
+                                    {
+                                        road.to
+                                    }
+                                </strong>
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    Distance:
+                                </strong>{" "}
+
+                                {
+                                    road.distance
+                                } km
+
+                            </p>
+
+
+                            <p>
+
+                                <strong>
+                                    Traffic:
+                                </strong>{" "}
+
+                                {
+                                    road.traffic
+                                }
+
+                            </p>
+
+
+                            {road.accident && (
+
+                                <p className="emergency-active">
+
+                                    🚨 Accident Active
+
+                                </p>
+
+                            )}
+
+
+                            <button
+    className="traffic-btn"
+    onClick={() => changeRoadTraffic(road.id)}
 >
-    <option value="">Start Junction</option>
-
-    {junctions.map((j) => (
-        <option key={j.id} value={j.name}>
-            {j.name}
-        </option>
-    ))}
-</select>
-
-<select
-    value={destination}
-    onChange={(e) => setDestination(e.target.value)}
->
-    <option value="">Destination Junction</option>
-
-    {junctions.map((j) => (
-        <option key={j.id} value={j.name}>
-            {j.name}
-        </option>
-    ))}
-</select>
-
-<button
-    className="route-btn"
-    onClick={findRoute}
->
-    Find Route
+    🚗 Change Road Traffic
 </button>
-{emergencyVehicle && (
 
-    <div className="route-card">
+{road.accident ? (
 
-        <h3>🚨 Emergency Vehicle Active</h3>
-
-        <p>
-            <strong>Vehicle:</strong>{" "}
-            {emergencyVehicle.type}
-        </p>
-
-        <p>
-            <strong>Junction:</strong>{" "}
-            {emergencyVehicle.junction}
-        </p>
-
-        <p>
-            🟢 Signal priority has been given.
-        </p>
-
-    </div>
-
-)}
-
-{/* ROUTE RESULT */}
-
-{routeResult && (
-    <div className="route-card">
-
-        <h3>🛣 Shortest Route</h3>
-
-        <p>
-            <strong>Route:</strong>{" "}
-            {routeResult.route}
-        </p>
-
-        <p>
-            <strong>Distance:</strong>{" "}
-            {routeResult.distance} km
-        </p>
-
-        <p>
-            <strong>Estimated Time:</strong>{" "}
-            {routeResult.time} minutes
-        </p>
-
-        <p>
-    <strong>🤖 AI Recommendation:</strong>{" "}
-    {routeResult.recommendation?.message}
-</p>
-
-{routeResult.recommendation?.alternativeRoute && (
-    <div className="alternative-route">
-
-        <p>
-            <strong>🔄 Alternative Route:</strong>{" "}
-            {routeResult.recommendation.alternativeRoute}
-        </p>
-
-        <p>
-            <strong>📏 Alternative Distance:</strong>{" "}
-            {routeResult.recommendation.alternativeDistance} km
-        </p>
-
-        <p>
-            <strong>⏱ Alternative Time:</strong>{" "}
-            {routeResult.recommendation.alternativeTime} minutes
-        </p>
-
-    </div>
-)}
-
-    </div>
-)}
-
-<hr />
-
-<h2>🛣 Road Network</h2>
-
-{roads.length === 0 ? (
-
-    <p>No roads connected yet.</p>
+    <button
+        className="clear-btn"
+        onClick={() => clearAccident(road.id)}
+    >
+        ✅ Clear Accident
+    </button>
 
 ) : (
 
-    roads.map((road) => (
+    <button
+        className="delete-btn"
+        onClick={() => simulateAccident(road.id)}
+    >
+        🚨 Simulate Accident
+    </button>
 
-        <div
-            key={road.id}
-            className="junction-card"
-        >
+)}
+<p>
+    <strong>Accident:</strong>{" "}
 
-            <p>
-                🚗 <strong>{road.from}</strong>
-                {" ➜ "}
-                <strong>{road.to}</strong>
-            </p>
+    {road.accident
+        ? "🚨 Accident"
+        : "✅ Clear"
+    }
 
-            <p>
-                <strong>Distance:</strong>{" "}
-                {road.distance} km
-            </p>
+</p>
 
-            <p>
-                <strong>Traffic:</strong>{" "}
-                {road.traffic}
-            </p>
+
+                            
+
+                        </div>
+
+                    )
+                )
+
+            )}
+
+
+            <hr />
+
+
+            {/* =================================================
+                CLEAR
+            ================================================= */}
 
             <button
-                className="traffic-btn"
-                onClick={() => changeRoadTraffic(road.id)}
+
+                className="clear-btn"
+
+                onClick={
+                    clearData
+                }
+
             >
-                🚗 Change Road Traffic
+
+                🗑 Clear All Data
+
             </button>
+
 
         </div>
 
-    ))
+    );
 
-)}
-
-<hr />
-
-<button
-    className="clear-btn"
-    onClick={clearData}
->
-    🗑 Clear All Data
-</button>
-
-</div>
-
-);
 }
+
 
 export default Map;

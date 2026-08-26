@@ -1,0 +1,225 @@
+.dashboard-page {
+
+    min-height: 100vh;
+
+    padding: 30px;
+
+    box-sizing: border-box;
+
+    background: #f5f7fb;
+}
+
+
+.dashboard-page h1 {
+
+    margin-bottom: 5px;
+
+    font-size: 30px;
+}
+
+
+.dashboard-subtitle {
+
+    color: #666;
+
+    margin-bottom: 30px;
+}
+
+
+/* DASHBOARD GRID */
+
+.dashboard-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 20px;
+
+    max-width: 1100px;
+
+}
+
+
+/* CARD */
+
+.dashboard-card {
+
+    background: white;
+
+    padding: 25px;
+
+    border-radius: 14px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 20px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.1);
+
+    transition: 0.3s;
+}
+
+
+.dashboard-card:hover {
+
+    transform: translateY(-5px);
+
+    box-shadow:
+        0 8px 20px rgba(0,0,0,0.15);
+}
+
+
+/* ICON */
+
+.dashboard-icon {
+
+    font-size: 38px;
+}
+
+
+/* TEXT */
+
+.dashboard-card h3 {
+
+    margin: 0;
+
+    color: #555;
+
+    font-size: 16px;
+}
+
+
+.dashboard-card h2 {
+
+    margin: 8px 0 0;
+
+    font-size: 32px;
+
+    color: #1976d2;
+}
+
+
+/* HIGH TRAFFIC */
+
+.dashboard-card.high h2 {
+
+    color: #dc3545;
+}
+
+
+/* GREEN */
+
+.dashboard-card.green h2 {
+
+    color: #198754;
+}
+
+
+/* EMERGENCY */
+
+.dashboard-card.emergency h2 {
+
+    color: #fd7e14;
+}
+
+
+/* SUMMARY */
+
+.dashboard-summary {
+
+    max-width: 1100px;
+
+    margin-top: 30px;
+
+    padding: 25px;
+
+    background: white;
+
+    border-radius: 14px;
+
+    box-shadow:
+        0 4px 12px rgba(0,0,0,0.1);
+}
+
+
+.dashboard-summary h2 {
+
+    margin-top: 0;
+}
+
+
+.dashboard-summary p {
+
+    color: #666;
+}
+
+
+/* STATUS */
+
+.summary-status {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 13px 0;
+
+    border-bottom: 1px solid #eee;
+}
+
+
+.summary-status strong {
+
+    color: #198754;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+
+    .dashboard-grid {
+
+        grid-template-columns:
+            repeat(2, 1fr);
+
+    }
+
+}
+
+
+@media (max-width: 600px) {
+
+    .dashboard-page {
+
+        padding: 15px;
+
+    }
+
+    .dashboard-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+}
+.dashboard-card span {
+    display: block;
+
+    margin-top: 8px;
+
+    font-size: 13px;
+
+    color: #1976d2;
+
+    font-weight: bold;
+}
+
+.dashboard-card:hover span {
+    text-decoration: underline;
+}

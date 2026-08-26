@@ -244,3 +244,17 @@ hr {
         flex: none;
     }
 }
+.car-marker {
+    background: transparent;
+    border: none;
+    font-size: 32px;
+    text-align: center;
+    line-height: 40px;
+}
+.emergency-marker {
+    background: transparent;
+    border: none;
+    font-size: 32px;
+    text-align: center;
+    line-height: 40px;
+}

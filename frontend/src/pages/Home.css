@@ -1,0 +1,364 @@
+.home-page {
+    min-height: 100vh;
+    background: #f5f7fb;
+    color: #222;
+}
+
+
+/* HERO */
+
+.hero {
+    padding: 80px 20px;
+    text-align: center;
+    background: white;
+}
+
+.hero-content {
+    max-width: 850px;
+    margin: auto;
+}
+
+.hero h1 {
+    font-size: 42px;
+    margin-bottom: 10px;
+}
+
+.hero h2 {
+    font-size: 24px;
+    color: #1976d2;
+    margin-bottom: 20px;
+}
+
+.hero p {
+    max-width: 700px;
+    margin: auto;
+    line-height: 1.7;
+    color: #666;
+    font-size: 17px;
+}
+
+
+/* BUTTONS */
+
+.hero-buttons {
+    margin-top: 30px;
+
+    display: flex;
+    justify-content: center;
+
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.primary-btn,
+.secondary-btn {
+    display: inline-block;
+
+    padding: 12px 22px;
+
+    border-radius: 8px;
+
+    text-decoration: none;
+
+    font-weight: bold;
+}
+
+.primary-btn {
+    background: #1976d2;
+    color: white;
+}
+
+.secondary-btn {
+    background: #e9f2ff;
+    color: #1976d2;
+}
+
+.primary-btn:hover {
+    background: #125aa0;
+}
+
+.secondary-btn:hover {
+    background: #d7e9ff;
+}
+
+
+/* FEATURES */
+
+.features {
+    padding: 50px 20px;
+    text-align: center;
+}
+
+.features h2 {
+    font-size: 30px;
+}
+
+.feature-subtitle {
+    color: #666;
+    margin-bottom: 30px;
+}
+
+.feature-grid {
+    max-width: 1100px;
+    margin: auto;
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 20px;
+}
+
+.feature-card {
+    background: white;
+
+    padding: 25px;
+
+    border-radius: 12px;
+
+    box-shadow:
+        0 3px 10px rgba(0,0,0,0.1);
+
+    transition: 0.3s;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+}
+
+.feature-icon {
+    font-size: 35px;
+}
+
+.feature-card h3 {
+    margin: 12px 0 8px;
+}
+
+.feature-card p {
+    color: #666;
+    line-height: 1.5;
+}
+
+
+/* HOW IT WORKS */
+
+.how-section {
+    background: white;
+
+    padding: 50px 20px;
+
+    text-align: center;
+}
+
+.how-section h2 {
+    font-size: 30px;
+}
+
+.steps {
+    max-width: 1000px;
+
+    margin: 30px auto 0;
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, 1fr);
+
+    gap: 20px;
+}
+
+.step {
+    padding: 20px;
+}
+
+.step span {
+    display: inline-flex;
+
+    width: 45px;
+    height: 45px;
+
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background: #1976d2;
+    color: white;
+
+    font-weight: bold;
+
+    font-size: 18px;
+}
+
+.step p {
+    color: #666;
+}
+
+
+/* CTA */
+
+.cta {
+    text-align: center;
+
+    padding: 60px 20px;
+
+    background: #eaf3ff;
+}
+
+.cta h2 {
+    font-size: 28px;
+}
+
+.cta p {
+    color: #666;
+
+    margin-bottom: 25px;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+
+    .feature-grid {
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+    .steps {
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .hero h1 {
+        font-size: 32px;
+    }
+
+    .hero h2 {
+        font-size: 20px;
+    }
+
+    .feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .steps {
+        grid-template-columns: 1fr;
+    }
+
+}
+/* QUICK ACCESS */
+
+.quick-access {
+    padding: 45px 20px;
+    text-align: center;
+    background: #f5f7fb;
+}
+
+.quick-access h2 {
+    font-size: 28px;
+    margin-bottom: 25px;
+}
+
+.quick-grid {
+    max-width: 1000px;
+    margin: auto;
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, 1fr);
+
+    gap: 18px;
+}
+
+.quick-card {
+    background: white;
+
+    padding: 20px;
+
+    border-radius: 12px;
+
+    text-decoration: none;
+
+    color: #222;
+
+    box-shadow:
+        0 3px 10px rgba(0,0,0,0.1);
+
+    transition: 0.3s;
+}
+
+.quick-card span {
+    font-size: 32px;
+}
+
+.quick-card h3 {
+    margin: 10px 0 5px;
+}
+
+.quick-card p {
+    color: #666;
+    font-size: 14px;
+}
+
+.quick-card:hover {
+    transform: translateY(-5px);
+
+    box-shadow:
+        0 7px 18px rgba(0,0,0,0.15);
+}
+
+
+/* CLICKABLE FEATURE CARDS */
+
+.feature-card {
+    display: block;
+
+    background: white;
+
+    padding: 25px;
+
+    border-radius: 12px;
+
+    text-decoration: none;
+
+    color: #222;
+
+    box-shadow:
+        0 3px 10px rgba(0,0,0,0.1);
+
+    transition: 0.3s;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+
+    box-shadow:
+        0 7px 18px rgba(0,0,0,0.15);
+}
+
+
+/* MOBILE */
+
+@media (max-width: 900px) {
+
+    .quick-grid {
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .quick-grid {
+        grid-template-columns: 1fr;
+    }
+
+}

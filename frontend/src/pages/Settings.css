@@ -1,0 +1,189 @@
+.settings-page {
+    min-height: 100vh;
+
+    padding: 25px;
+
+    background: #f5f7fb;
+
+    box-sizing: border-box;
+}
+
+.settings-page h1 {
+    font-size: 30px;
+
+    margin-bottom: 5px;
+}
+
+.settings-subtitle {
+    color: #666;
+
+    margin-bottom: 25px;
+}
+
+
+/* SETTINGS SECTION */
+
+.settings-section {
+    background: white;
+
+    max-width: 900px;
+
+    margin-bottom: 20px;
+
+    padding: 20px;
+
+    border-radius: 12px;
+
+    box-shadow:
+        0 3px 10px rgba(0,0,0,0.1);
+}
+
+.settings-section h2 {
+    margin-top: 0;
+
+    font-size: 21px;
+}
+
+
+/* SETTING ROW */
+
+.setting-row {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 20px;
+
+    padding: 15px 0;
+
+    border-bottom: 1px solid #eee;
+}
+
+.setting-row:last-child {
+    border-bottom: none;
+}
+
+.setting-row h3 {
+    margin: 0 0 5px;
+
+    font-size: 16px;
+}
+
+.setting-row p {
+    margin: 0;
+
+    color: #777;
+
+    font-size: 14px;
+}
+
+
+/* TOGGLE */
+
+.toggle {
+    min-width: 65px;
+
+    padding: 8px 15px;
+
+    border: none;
+
+    border-radius: 20px;
+
+    background: #dc3545;
+
+    color: white;
+
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.toggle.active {
+    background: #198754;
+}
+
+
+/* STATUS */
+
+.status-item {
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 12px 0;
+
+    border-bottom: 1px solid #eee;
+}
+
+.status-online {
+    color: #198754;
+}
+
+
+/* DANGER */
+
+.danger-section {
+    border-left: 4px solid #dc3545;
+}
+
+.danger-section p {
+    color: #666;
+}
+
+
+/* BUTTONS */
+
+.clear-data-btn {
+    background: #dc3545;
+
+    color: white;
+
+    border: none;
+
+    padding: 11px 18px;
+
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    font-weight: bold;
+}
+
+.clear-data-btn:hover {
+    background: #bb2d3b;
+}
+
+.reset-btn {
+    background: #1976d2;
+
+    color: white;
+
+    border: none;
+
+    padding: 11px 18px;
+
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    font-weight: bold;
+}
+
+.reset-btn:hover {
+    background: #125aa0;
+}
+
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+
+    .setting-row {
+        align-items: flex-start;
+
+        flex-direction: column;
+    }
+
+}

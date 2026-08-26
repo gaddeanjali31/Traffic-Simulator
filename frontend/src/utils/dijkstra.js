@@ -1,35 +1,42 @@
 export function dijkstra(graph, start, end) {
 
+    if (!graph[start] || !graph[end]) {
+        return [];
+    }
+
     const distances = {};
     const previous = {};
-    const unvisited = new Set();
+    const visited = new Set();
 
     Object.keys(graph).forEach((node) => {
 
         distances[node] = Infinity;
         previous[node] = null;
 
-        unvisited.add(node);
-
     });
 
     distances[start] = 0;
 
-    while (unvisited.size > 0) {
+    while (visited.size < Object.keys(graph).length) {
 
         let current = null;
         let smallestDistance = Infinity;
 
-        unvisited.forEach((node) => {
+        for (const node of Object.keys(graph)) {
 
-            if (distances[node] < smallestDistance) {
+            if (
+                !visited.has(node) &&
+                distances[node] < smallestDistance
+            ) {
 
-                smallestDistance = distances[node];
+                smallestDistance =
+                    distances[node];
+
                 current = node;
 
             }
 
-        });
+        }
 
         if (current === null) {
             break;
@@ -39,32 +46,38 @@ export function dijkstra(graph, start, end) {
             break;
         }
 
-        unvisited.delete(current);
+        visited.add(current);
 
-        graph[current].forEach((edge) => {
-
-            if (!unvisited.has(edge.node)) {
-                return;
-            }
+        for (const edge of graph[current]) {
 
             const newDistance =
-                distances[current] + edge.weight;
+                distances[current] +
+                edge.distance;
 
-            if (newDistance < distances[edge.node]) {
+            if (
+                newDistance <
+                distances[edge.node]
+            ) {
 
-                distances[edge.node] = newDistance;
+                distances[edge.node] =
+                    newDistance;
 
-                previous[edge.node] = current;
+                previous[edge.node] =
+                    current;
 
             }
 
-        });
+        }
 
     }
+
+    /* Destination unreachable */
 
     if (distances[end] === Infinity) {
         return [];
     }
+
+    /* Reconstruct path */
 
     const path = [];
 
