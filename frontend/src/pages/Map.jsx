@@ -3,7 +3,8 @@ import CityMap from "../components/CityMap";
 import {
     useState,
     useEffect,
-    useRef
+    useRef,
+    useCallback
 } from "react";
 
 import "./Map.css";
@@ -17,6 +18,10 @@ import { updateSignals } from "../utils/aiSignal";
 import { predictTraffic } from "../utils/predictTraffic";
 
 import { recommendRoute } from "../utils/recommendRoute";
+import {
+    getRoadGeometry,
+    isValidRoadGeometry
+} from "../utils/roadGeometry";
 
 
 function Map() {
@@ -114,6 +119,50 @@ function Map() {
 
     const [roads, setRoads] =
         useState([]);
+
+    const handleRoadGeometryReady = useCallback(
+        (roadId, geometry) => {
+            setRoads((previousRoads) => {
+                let changed = false;
+
+                const updatedRoads = previousRoads.map((road) => {
+                    if (
+                        road.id !== roadId ||
+                        isValidRoadGeometry(road.geometry)
+                    ) {
+                        return road;
+                    }
+
+                    changed = true;
+                    return {
+                        ...road,
+                        geometry
+                    };
+                });
+
+                return changed ? updatedRoads : previousRoads;
+            });
+        },
+        []
+    );
+
+    function getRoadPath(start, end) {
+        const road = roads.find(
+            (item) =>
+                (item.from === start.name && item.to === end.name) ||
+                (item.from === end.name && item.to === start.name)
+        );
+
+        if (road && isValidRoadGeometry(road.geometry)) {
+            return Promise.resolve(
+                road.from === start.name
+                    ? road.geometry
+                    : [...road.geometry].reverse()
+            );
+        }
+
+        return getRoadGeometry(start, end);
+    }
 
 
     /* =====================================================
@@ -471,6 +520,71 @@ function Map() {
 
         return R * c;
 
+    }
+
+    function createPathInterpolator(path) {
+        const cumulativeDistances = [0];
+        let totalDistance = 0;
+
+        for (let i = 1; i < path.length; i++) {
+            totalDistance += distanceBetweenPoints(
+                path[i - 1],
+                path[i]
+            );
+            cumulativeDistances.push(totalDistance);
+        }
+
+        return (progress) => {
+            if (totalDistance <= 0) {
+                return path[0];
+            }
+
+            const currentDistance = totalDistance * progress;
+
+            for (let i = 0; i < path.length - 1; i++) {
+                const segmentEndDistance = cumulativeDistances[i + 1];
+
+                if (currentDistance > segmentEndDistance) {
+                    continue;
+                }
+
+                const segmentLength =
+                    segmentEndDistance - cumulativeDistances[i];
+                const segmentProgress =
+                    segmentLength > 0
+                        ? (currentDistance - cumulativeDistances[i]) /
+                          segmentLength
+                        : 0;
+
+                return [
+                    path[i][0] +
+                        (path[i + 1][0] - path[i][0]) * segmentProgress,
+                    path[i][1] +
+                        (path[i + 1][1] - path[i][1]) * segmentProgress
+                ];
+            }
+
+            return path[path.length - 1];
+        };
+    }
+
+    function animateAlongPath(path, updatePosition) {
+        const getPosition = createPathInterpolator(path);
+
+        return new Promise((resolve) => {
+            let step = 0;
+            const totalSteps = 100;
+            const interval = setInterval(() => {
+                updatePosition(getPosition(step / totalSteps));
+                step++;
+
+                if (step > totalSteps) {
+                    clearInterval(interval);
+                    updatePosition(path[path.length - 1]);
+                    resolve();
+                }
+            }, 30);
+        });
     }
 
 
@@ -1399,73 +1513,30 @@ async function startEmergencyVehicle(
 }
 function moveEmergencyBetween(start, end) {
 
-    return new Promise((resolve) => {
-
-        let step = 0;
-
-        const totalSteps = 100;
-
-        const interval = setInterval(() => {
-
-            const progress =
-                step / totalSteps;
-
-            const lat =
-                Number(start.latitude) +
-                (
-                    Number(end.latitude) -
-                    Number(start.latitude)
-                ) * progress;
-
-            const lng =
-                Number(start.longitude) +
-                (
-                    Number(end.longitude) -
-                    Number(start.longitude)
-                ) * progress;
-
-            setEmergencyVehicle((prev) => {
-
-                if (!prev) {
-                    return prev;
-                }
-
-                return {
-                    ...prev,
-                    latitude: lat,
-                    longitude: lng
-                };
-
-            });
-
-            step++;
-
-            if (step > totalSteps) {
-
-                clearInterval(interval);
-
-                setEmergencyVehicle((prev) => {
-
-                    if (!prev) {
-                        return prev;
-                    }
-
-                    return {
-                        ...prev,
-                        latitude:
-                            Number(end.latitude),
-                        longitude:
-                            Number(end.longitude)
-                    };
-
-                });
-
-                resolve();
-            }
-
-        }, 30);
-
-    });
+    return getRoadPath(start, end)
+        .catch((error) => {
+            console.warn(
+                `Unable to load street geometry for emergency route ${start.name} → ${end.name}; using the fallback path.`,
+                error
+            );
+            return [
+                [Number(start.latitude), Number(start.longitude)],
+                [Number(end.latitude), Number(end.longitude)]
+            ];
+        })
+        .then((path) =>
+            animateAlongPath(path, ([latitude, longitude]) => {
+                setEmergencyVehicle((previous) =>
+                    previous
+                        ? {
+                              ...previous,
+                              latitude,
+                              longitude
+                          }
+                        : previous
+                );
+            })
+        );
 }
 
     /* =====================================================
@@ -2060,52 +2131,20 @@ async function startCar(path) {
 
 function moveBetween(start, end) {
 
-    return new Promise((resolve) => {
-
-        let step = 0;
-        const totalSteps = 100;
-
-        const interval = setInterval(() => {
-
-            const progress =
-                step / totalSteps;
-
-            const lat =
-                Number(start.latitude) +
-                (
-                    Number(end.latitude) -
-                    Number(start.latitude)
-                ) * progress;
-
-            const lng =
-                Number(start.longitude) +
-                (
-                    Number(end.longitude) -
-                    Number(start.longitude)
-                ) * progress;
-
-            setCarPosition([
-                lat,
-                lng
-            ]);
-
-            step++;
-
-            if (step > totalSteps) {
-
-                clearInterval(interval);
-
-                setCarPosition([
-                    Number(end.latitude),
-                    Number(end.longitude)
-                ]);
-
-                resolve();
-            }
-
-        }, 30);
-
-    });
+    return getRoadPath(start, end)
+        .catch((error) => {
+            console.warn(
+                `Unable to load street geometry for route ${start.name} → ${end.name}; using the fallback path.`,
+                error
+            );
+            return [
+                [Number(start.latitude), Number(start.longitude)],
+                [Number(end.latitude), Number(end.longitude)]
+            ];
+        })
+        .then((path) =>
+            animateAlongPath(path, setCarPosition)
+        );
 
 }
 
@@ -2346,6 +2385,10 @@ function moveBetween(start, end) {
 
                 onRoadPathReady={
                     setCarRoadPath
+                }
+
+                onRoadGeometryReady={
+                    handleRoadGeometryReady
                 }
 
                 onMapClick={

@@ -12,6 +12,10 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 
 import { useEffect, useState } from "react";
+import {
+    getRoadGeometry,
+    isValidRoadGeometry
+} from "../utils/roadGeometry";
 
 /* =========================================================
    FIX LEAFLET DEFAULT MARKER
@@ -121,7 +125,18 @@ function createRoadPath(start, end) {
    GET COMPLETE ROUTE PATH
 ========================================================= */
 
-function getFullRoutePath(route, junctions) {
+function getRoadPath(road, start, end) {
+    if (road && isValidRoadGeometry(road.geometry)) {
+        return road.from === start.name
+            ? road.geometry
+            : [...road.geometry].reverse();
+    }
+
+    return createRoadPath(start, end);
+}
+
+
+function getFullRoutePath(route, junctions, roads) {
 
     if (!route || route.length < 2) {
         return [];
@@ -143,10 +158,12 @@ function getFullRoutePath(route, junctions) {
             continue;
         }
 
-        const roadPath = createRoadPath(
-            start,
-            end
+        const road = roads.find(
+            (item) =>
+                (item.from === start.name && item.to === end.name) ||
+                (item.from === end.name && item.to === start.name)
         );
+        const roadPath = getRoadPath(road, start, end);
 
         /*
            Avoid duplicating the connecting point
@@ -181,7 +198,8 @@ function CityMap({
     carPosition,
     emergencyVehicle,
     onMapClick,
-    onMarkerClick
+    onMarkerClick,
+    onRoadGeometryReady
 }) {
 
     const [mapReady, setMapReady] =
@@ -198,6 +216,46 @@ function CityMap({
 
     }, []);
 
+    useEffect(() => {
+        let cancelled = false;
+
+        roads.forEach((road) => {
+            if (isValidRoadGeometry(road.geometry)) {
+                return;
+            }
+
+            const start = junctions.find(
+                (junction) => junction.name === road.from
+            );
+            const end = junctions.find(
+                (junction) => junction.name === road.to
+            );
+
+            if (!start || !end) {
+                return;
+            }
+
+            getRoadGeometry(start, end)
+                .then((geometry) => {
+                    if (!cancelled && onRoadGeometryReady) {
+                        onRoadGeometryReady(road.id, geometry);
+                    }
+                })
+                .catch((error) => {
+                    if (!cancelled) {
+                        console.warn(
+                            `Unable to load street geometry for road ${road.from} → ${road.to}; using the fallback path.`,
+                            error
+                        );
+                    }
+                });
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [junctions, roads, onRoadGeometryReady]);
+
 
     /* =====================================================
        COMPLETE SHORTEST ROUTE
@@ -206,7 +264,8 @@ function CityMap({
     const fullRoutePath =
         getFullRoutePath(
             route,
-            junctions
+            junctions,
+            roads
         );
 
 
@@ -242,7 +301,7 @@ function CityMap({
                 ================================================= */}
 
                 <TileLayer
-                    attribution='&copy; OpenStreetMap contributors'
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> | Routing: <a href="https://project-osrm.org/">OSRM</a> (ODbL)'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
 
@@ -279,7 +338,8 @@ function CityMap({
 
 
                     const roadPath =
-                        createRoadPath(
+                        getRoadPath(
+                            road,
                             start,
                             end
                         );
