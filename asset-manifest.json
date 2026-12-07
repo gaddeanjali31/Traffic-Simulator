@@ -1,0 +1,13 @@
+{
+  "files": {
+    "main.css": "/Traffic-Simulator/static/css/main.ad26951e.css",
+    "main.js": "/Traffic-Simulator/static/js/main.e1421c65.js",
+    "index.html": "/Traffic-Simulator/index.html",
+    "main.ad26951e.css.map": "/Traffic-Simulator/static/css/main.ad26951e.css.map",
+    "main.e1421c65.js.map": "/Traffic-Simulator/static/js/main.e1421c65.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.ad26951e.css",
+    "static/js/main.e1421c65.js"
+  ]
+}
